@@ -1,0 +1,68 @@
+# ====================
+# 系统 / 缓存 / 临时文件
+# ====================
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+*.traineddata
+*.deb
+stderr.txt
+stdout.txt
+screenshot.png
+current_screen.png
+desktop_*.png
+clash_*.png
+libnspr4*.deb
+
+# ====================
+# ClawHub / OpenClaw 配置
+# ====================
+.clawhub/
+.openclaw/
+openclaw-workspace-state.json
+
+# ====================
+# Claude 系统文件
+# ====================
+AGENTS.md
+HEARTBEAT.md
+IDENTITY.md
+MEMORY.md
+SOUL.md
+TOOLS.md
+USER.md
+memory/
+
+# ====================
+# Node.js
+# ====================
+node_modules/
+package.json
+package-lock.json
+
+# ====================
+# 其他独立项目
+# ====================
+DoubaoCLI/
+xiaohuachat/
+status-server/
+personas/
+.scripts/
+douyin-automation/
+
+# ====================
+# 根目录 skills/（其他已安装 skill，与本仓库无关）
+# ====================
+/skills/
+
+# ====================
+# douyin-workspace — 只追踪我们的 skill，忽略其余杂项
+# ====================
+/douyin-workspace/*
+!/douyin-workspace/skills/
+/douyin-workspace/skills/*
+!/douyin-workspace/skills/yue_laovideo_upload/
+!/douyin-workspace/skills/yue_laovideo_upload/**
