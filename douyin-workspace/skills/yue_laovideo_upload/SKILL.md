@@ -463,7 +463,6 @@ if (!page) page = context.pages()[0]; // 兜底用第一个
 | 12 | 操作了隐藏标签页，用户看不到 | `context.newPage()` 在 CDP 下创建的是后台页面 | 用 `context.pages()` 获取用户现有可见标签页 |
 | 13 | 找不到正确的上传 input | 页面有多个 type=file input | 视频用 `input[accept*="video/mp4"]`，封面用 `input[accept*="image"]` |
 | 14 | 「高清发布」误当「发布」 | 两个按钮文本都含
-
 ---
 
 ## 执行后清理机制
@@ -472,6 +471,7 @@ if (!page) page = context.pages()[0]; // 兜底用第一个
 
 1. **截图清理** → 删除 `logs/` 下所有本轮生成的截图
 2. **视频清理** → 删除 `videos/` 下除最新视频外的所有旧 MP4 文件（只保留当前刚生成的）
+
 
 ---
 
