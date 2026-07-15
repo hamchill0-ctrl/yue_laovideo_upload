@@ -12,7 +12,10 @@ state.json
 scripts/content.js
 prompts/video_prompt.txt
 
-# 临时调试脚本（不上生产库）
+# Python 版脚本（不上生产库）
+scripts/douyin_auto.py
+
+# 临时调试脚本
 scripts/inspect.js
 scripts/check-locators.js
 
