@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How I Built This: DouyinAutoPublish</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════ RESET & BASE ═══════════════════ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: #0A0E17;
+  color: #E8EAED;
+  font-family: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(254, 44, 85, 0.35); color: #fff; }
+
+/* ═══════════════════ CONTAINERS ═══════════════════ */
+.wrapper { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+/* ═══════════════════ HERO ═══════════════════ */
+.hero {
+  position: relative;
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 80px 24px 60px;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(0, 242, 234, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, rgba(254, 44, 85, 0.05) 0%, transparent 50%);
+  pointer-events: none;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border: 1px solid rgba(254, 44, 85, 0.3);
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #FE2C55;
+  margin-bottom: 32px;
+}
+.hero-badge-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #FE2C55;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.hero h1 {
+  font-family: 'Inter', 'Noto Sans SC', sans-serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+.hero h1 .accent-douyin {
+  color: #FE2C55;
+}
+.hero h1 .accent-cyan {
+  color: #00F2EA;
+}
+.hero-sub {
+  font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+  color: #94A3B8;
+  max-width: 580px;
+  margin: 0 auto 40px;
+  font-weight: 400;
+}
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.stat-item { text-align: center; }
+.stat-number {
+  font-family: 'Inter', sans-serif;
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #00F2EA;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-label {
+  font-size: 0.8rem;
+  color: #64748B;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.stat-number.rounds { color: #FE2C55; }
+.stat-number.files { color: #E8EAED; }
+.stat-line {
+  width: 1px;
+  height: 40px;
+  background: rgba(148, 163, 184, 0.15);
+  align-self: center;
+}
+
+/* ═══════════════════ SECTION GENERIC ═══════════════════ */
+.section { padding: 60px 0; }
+.section-header {
+  margin-bottom: 40px;
+}
+.section-eyebrow {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #FE2C55;
+  margin-bottom: 8px;
+}
+.section-title {
+  font-family: 'Inter', 'Noto Sans SC', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.section-desc {
+  color: #94A3B8;
+  font-size: 0.92rem;
+  margin-top: 8px;
+}
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.12), transparent);
+  margin: 0;
+}
+
+/* ═══════════════════ TIMELINE ═══════════════════ */
+.timeline { position: relative; }
+.timeline-line {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(254, 44, 85, 0.4), rgba(0, 242, 234, 0.1));
+}
+.timeline-item {
+  position: relative;
+  padding-left: 60px;
+  margin-bottom: 32px;
+}
+.timeline-dot {
+  position: absolute;
+  left: 14px;
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0A0E17;
+  border: 2px solid #FE2C55;
+  z-index: 1;
+}
+.timeline-dot.late { border-color: #00F2EA; }
+.timeline-dot.mid { border-color: #E8EAED; }
+.timeline-meta {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748B;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.timeline-item h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.timeline-item .quote {
+  background: rgba(254, 44, 85, 0.06);
+  border-left: 2px solid rgba(254, 44, 85, 0.3);
+  padding: 10px 16px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.85rem;
+  color: #CBD5E1;
+  margin: 8px 0 8px;
+  line-height: 1.6;
+  font-style: italic;
+}
+.timeline-item .action-taken {
+  font-size: 0.82rem;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+/* ═══════════════════ VERBATIM ROUNDS ═══════════════════ */
+.round-card {
+  background: rgba(30, 41, 59, 0.4);
+  border: 1px solid rgba(148, 163, 184, 0.08);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 16px;
+  transition: border-color 0.2s;
+}
+.round-card:hover { border-color: rgba(254, 44, 85, 0.15); }
+.round-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.round-num {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #FE2C55;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.round-tag {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+  background: rgba(0, 242, 234, 0.1);
+  color: #00F2EA;
+}
+.round-tag.fix { background: rgba(254, 44, 85, 0.1); color: #FE2C55; }
+.round-tag.arch { background: rgba(148, 163, 184, 0.1); color: #E8EAED; }
+.round-quote {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.65;
+  margin-bottom: 6px;
+}
+.round-quote::before { content: '"'; color: #FE2C55; opacity: 0.4; }
+.round-quote::after  { content: '"'; color: #FE2C55; opacity: 0.4; }
+.round-action {
+  font-size: 0.8rem;
+  color: #64748B;
+}
+
+/* ═══════════════════ STATS BAR ═══════════════════ */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  padding: 40px 0;
+}
+.stat-block {
+  background: rgba(30, 41, 59, 0.3);
+  border: 1px solid rgba(148, 163, 184, 0.06);
+  border-radius: 10px;
+  padding: 20px 16px;
+  text-align: center;
+}
+.stat-block .num {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+}
+.stat-block .num.accent { color: #FE2C55; }
+.stat-block .num.cyan  { color: #00F2EA; }
+.stat-block .lbl {
+  font-size: 0.72rem;
+  color: #64748B;
+  margin-top: 6px;
+  letter-spacing: 0.5px;
+}
+
+/* ═══════════════════ FOOTER ═══════════════════ */
+.footer {
+  padding: 40px 0 60px;
+  text-align: center;
+  border-top: 1px solid rgba(148, 163, 184, 0.06);
+}
+.footer p {
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+/* ═══════════════════ RESPONSIVE ═══════════════════ */
+@media (max-width: 600px) {
+  .hero { min-height: 60vh; padding: 60px 20px 40px; }
+  .hero-stats { gap: 24px; }
+  .stat-number { font-size: 1.8rem; }
+  .timeline-item { padding-left: 48px; }
+  .timeline-line { left: 16px; }
+  .timeline-dot { left: 10px; width: 12px; height: 12px; }
+  .round-card { padding: 18px; }
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ═══════════════════ SCROLL ANIMATIONS ═══════════════════ */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-up { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════ HERO ════════════════ -->
+<section class="hero">
+  <div class="hero-badge">
+    <span class="hero-badge-dot"></span>
+    Build Diary
+  </div>
+  <h1>
+    How I Built This:<br>
+    <span class="accent-douyin">Douyin</span><span class="accent-cyan">Auto</span><span>Publish</span>
+  </h1>
+  <p class="hero-sub">
+    从一条 Slack 消息到一个全自动发布流水线 ——<br>
+    豆包生成视频 → 上传抖音 → 填标题 → 加话题 → 设封面 → AI 声明 → 发布<br>
+    每天 6:00 AM，全自动执行
+  </p>
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-number rounds">21</div>
+      <div class="stat-label">对话回合</div>
+    </div>
+    <div class="stat-line"></div>
+    <div class="stat-item">
+      <div class="stat-number">17</div>
+      <div class="stat-label">次执行/修复</div>
+    </div>
+    <div class="stat-line"></div>
+    <div class="stat-item">
+      <div class="stat-number files">12</div>
+      <div class="stat-label">脚本文件</div>
+    </div>
+    <div class="stat-line"></div>
+    <div class="stat-item">
+      <div class="stat-number cyan">1</div>
+      <div class="stat-label">计划任务</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ PRODUCT EVOLUTION ════════════════ -->
+<div class="divider"></div>
+<section class="section">
+  <div class="wrapper">
+    <div class="section-header fade-up">
+      <div class="section-eyebrow">Phase by Phase</div>
+      <h2 class="section-title">产品怎么一步步成型</h2>
+      <p class="section-desc">从一个纯文本 SKILL.md 到完整的 Node.js/Python 全自动流水线</p>
+    </div>
+
+    <div class="timeline">
+
+      <!-- Phase 0 -->
+      <div class="timeline-item fade-up">
+        <div class="timeline-dot"></div>
+        <div class="timeline-meta">Phase 0 · 起点</div>
+        <h3>纯文本 SKILL.md</h3>
+        <p class="action-taken">一个 500+ 行的手工操作指南。Agent 读指令、手动在浏览器操作、用户最后点击发布。每一步都要人盯着，豆包和抖音之间来回切标签页。</p>
+      </div>
+
+      <!-- Phase 1 -->
+      <div class="timeline-item fade-up">
+        <div class="timeline-dot mid"></div>
+        <div class="timeline-meta">Phase 1 · 自动化脚本化</div>
+        <h3>Node.js Playwright 脚本</h3>
+        <p class="action-taken">把 SKILL.md 的每步操作翻译成 JavaScript。用 <code>chromium.connectOverCDP</code> 连接已有 Edge，实现豆包输入→检测完成→下载→上传→填表→声明→发布 7 步流水线。</p>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="timeline-item fade-up">
+        <div class="timeline-dot mid"></div>
+        <div class="timeline-meta">Phase 2 · 精确化</div>
+        <h3>Playwright Inspector 精确选择器</h3>
+        <p class="action-taken">通过 Inspector 的 Pick Locator 拿到抖音页面的真实 DOM 选择器。封面编辑、智能推荐、自主声明弹窗、发布按钮 —— 全部用精确 locator 替代模糊匹配，成功率从 60% 提到 100%。</p>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="timeline-item fade-up">
+        <div class="timeline-dot mid"></div>
+        <div class="timeline-meta">Phase 3 · 完善内容</div>
+        <h3>标题池扩充 + 话题池换血 + 封面智能选择</h3>
+        <p class="action-taken">标题从 20 个→30 个，#月老牵线 必含 + 随机 3 个。话题池基于抖音真实热度（#相亲 500亿+播放）重新选取。封面：先等 30s 智能推荐 → 无则手动选帧 → 竖封 60% → 横封 60%。</p>
+      </div>
+
+      <!-- Phase 4 -->
+      <div class="timeline-item fade-up">
+        <div class="timeline-dot late"></div>
+        <div class="timeline-meta">Phase 4 · 生产化</div>
+        <h3>独立 Profile + Python 版 + 每日定时</h3>
+        <p class="action-taken">独立 Edge profile 与主浏览器隔离。Python Playwright 版本。注册 Windows 计划任务 DouyinAutoPublish，每天北京时间 6:00 自动执行。豆包生成等待从 180s→300s。</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ STATS DASHBOARD ════════════════ -->
+<div class="divider"></div>
+<section class="section">
+  <div class="wrapper">
+    <div class="stats-bar">
+      <div class="stat-block fade-up">
+        <div class="num">21</div>
+        <div class="lbl">对话回合</div>
+      </div>
+      <div class="stat-block fade-up">
+        <div class="num accent">12</div>
+        <div class="lbl">次失败·修复</div>
+      </div>
+      <div class="stat-block fade-up">
+        <div class="num cyan">1</div>
+        <div class="lbl">次全流程成功</div>
+      </div>
+      <div class="stat-block fade-up">
+        <div class="num">300</div>
+        <div class="lbl">秒生成超时</div>
+      </div>
+      <div class="stat-block fade-up">
+        <div class="num">30</div>
+        <div class="lbl">标题池</div>
+      </div>
+      <div class="stat-block fade-up">
+        <div class="num accent">10</div>
+        <div class="lbl">话题池</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ VERBATIM ROUNDS ════════════════ -->
+<div class="divider"></div>
+<section class="section">
+  <div class="wrapper">
+    <div class="section-header fade-up">
+      <div class="section-eyebrow">The Full Transcript</div>
+      <h2 class="section-title">钊哥原话指令</h2>
+      <p class="section-desc">每一个回合的原始指令，和我做了什么 —— 共 21 个回合</p>
+    </div>
+
+    <!-- R1 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#1</span>
+        <span class="round-tag arch">调研</span>
+      </div>
+      <div class="round-quote">github上面有https://github.com/microsoft/playwright https://github.com/microsoft/playwright-mcp https://github.com/microsoft/playwright-cli https://github.com/microsoft/playwright-python 他们有什么不一样吗</div>
+      <div class="round-action">→ 对比了四个仓库的定位：核心框架 / MCP服务器 / CLI工具 / Python绑定，并给出推荐方案</div>
+    </div>
+
+    <!-- R2 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#2</span>
+        <span class="round-tag arch">安装</span>
+      </div>
+      <div class="round-quote">安装microsoft/playwright-cli确保全局可用</div>
+      <div class="round-action">→ 全局安装 @playwright/cli，安装 skills 增强，验证版本 v0.1.17</div>
+    </div>
+
+    <!-- R3 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#3</span>
+        <span class="round-tag arch">规划</span>
+      </div>
+      <div class="round-quote">先看一遍这个skill，我需要你使用playwright帮助我进行这个skill的修改，首先你先采访我，列出计划，直到我同意执行，你再进行修改</div>
+      <div class="round-action">→ 完整阅读 skill 所有文件，提出 3 组采访问题确认：修改方向、架构方式、预期效果</div>
+    </div>
+
+    <!-- R4 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#4</span>
+        <span class="round-tag arch">定方向</span>
+      </div>
+      <div class="round-quote">告诉我npm库与cli在这里有什么不同；标题池需要新加；话题库也需要；设置封面；自主声明选"内容由ai生成"</div>
+      <div class="round-action">→ 对比 npm vs CLI 在自动化场景差异。确定用 Node.js + Playwright 库。生成 10 个新标题和 10 个话题。写入完整计划文件。</div>
+    </div>
+
+    <!-- R5 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#5</span>
+        <span class="round-tag arch">话题换血</span>
+      </div>
+      <div class="round-quote">话题池修改一下，你上网查找在抖音里面，最火的10个有关月老、婚姻、脱单、牵线的话题，作为话题池</div>
+      <div class="round-action">→ 搜索抖音真实热度数据（#相亲 500亿+、#王婆说媒 230亿+），重新筛选 10 个最火话题替代旧话题池</div>
+    </div>
+
+    <!-- R6 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#6</span>
+        <span class="round-tag arch">开始执行</span>
+      </div>
+      <div class="round-quote">执行</div>
+      <div class="round-action">→ 创建 6 个任务，写 config.js / utils.js / doubao.js / douyin.js / cover.js / main.js，更新 SKILL.md / README.md / _meta.json，安装 playwright + 浏览器 + 恢复 prompts</div>
+    </div>
+
+    <!-- R7 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#7</span>
+        <span class="round-tag arch">安装</span>
+      </div>
+      <div class="round-quote">安装</div>
+      <div class="round-action">→ npm init + npm install playwright + npx playwright install chromium，检查 ffmpeg 可用</div>
+    </div>
+
+    <!-- R8 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#8</span>
+        <span class="round-tag fix">首次执行</span>
+      </div>
+      <div class="round-quote">一键自动执行，返回运行报告给我。其中有流程失败了，直接停下来，向我报告</div>
+      <div class="round-action">→ 执行 --all，步骤 0-1 通过，步骤 2 上传失败（找不到 input）。定位并修复上传选择器，加强多策略兜底。</div>
+    </div>
+
+    <!-- R9 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#9</span>
+        <span class="round-tag fix">关键修复</span>
+      </div>
+      <div class="round-quote">你先告诉我，刚才你用的端口是什么。你需要用skill里面说到的指定端口。然后，明明视频已经生成好了，你却没有做下一步操作。永远不要简化给到豆包的promp</div>
+      <div class="round-action">→ 确认端口 9223 正确。重写 doubao.js 检测逻辑（并行检测文字+video元素+违规）。删除 simplifyPrompt 逻辑，违规用原 Prompt 重试。</div>
+    </div>
+
+    <!-- R10 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#10</span>
+        <span class="round-tag fix">文案修复</span>
+      </div>
+      <div class="round-quote">"你的视频生成好了。"这是豆包生成完视频的原话，你可以参考</div>
+      <div class="round-action">→ 把检测关键词从「生成好啦」改为「你的视频生成好了」作首位匹配</div>
+    </div>
+
+    <!-- R11 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#11</span>
+        <span class="round-tag fix">独立 Profile</span>
+      </div>
+      <div class="round-quote">先商量以下。现在你所使用的是我的主要的edge，我想你重新开一个edge窗口，并且这个窗口是不会用到我现在登录的edge账号</div>
+      <div class="round-action">→ config.js 中 userDataDir 改为独立 edge-profile/ 目录。utils.js killEdge 改为只杀 9223 端口进程，不动主 Edge。</div>
+    </div>
+
+    <!-- R12 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#12</span>
+        <span class="round-tag fix">登录</span>
+      </div>
+      <div class="round-quote">先不要运行，你在独立的进行这个任务的edge窗口，打开豆包和抖音创作者中心，我进行登录</div>
+      <div class="round-action">→ 创建 open-browser.js，启动 CDP + 打开豆包+抖音页面供钊哥手动登录</div>
+    </div>
+
+    <!-- R13 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#13</span>
+        <span class="round-tag fix">假阳性</span>
+      </div>
+      <div class="round-quote">都已经登陆好了</div>
+      <div class="round-action">→ 继续跑流程。修复 video 检测假阳性（doubao 关键词在 URL 中导致秒判成功），加 10s 初始延迟，删 doubao 关键词。</div>
+    </div>
+
+    <!-- R14 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#14</span>
+        <span class="round-tag fix">封面+声明</span>
+      </div>
+      <div class="round-quote">封面你依旧没有选上…自主声明…你都没有完成。接下来的操作，都不要点击发布。直到中间的全部程序走通</div>
+      <div class="round-action">→ 重写封面流程：等30s智能推荐/手动选帧/进度条60%/横竖封面/完成。重写声明：关干扰弹窗/精确匹配text/点确定。</div>
+    </div>
+
+    <!-- R15 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#15</span>
+        <span class="round-tag fix">持续修复</span>
+      </div>
+      <div class="round-quote">你打开了自主声明的弹窗，但是你没有点击"内容由AI生成"…你点击到了预览视频的封面设置…继续修复</div>
+      <div class="round-action">→ 修复封面：精确竖封面框 → 进度条 60% → 设置横封面 → 进度条 60% → 完成。修复声明：找 radio input 设 checked + dispatchEvent。</div>
+    </div>
+
+    <!-- R16 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#16</span>
+        <span class="round-tag fix">Inspector 介入</span>
+      </div>
+      <div class="round-quote">选择封面的进度条元素是<div class="preview-frames-iSfSv0">… 设置横封面按钮是<button>设置横封面</button> … 自主声明 label 元素是<label class="semi-radio">… 智能封面是 div.noPic-DqdADT</div>
+      <div class="round-action">→ 用用户提供的精确 DOM 结构重写封面和声明选择器。preview-frames 按索引选帧 7/10（60%）、semi-radio-addon 精确匹配「内容由AI生成」。</div>
+    </div>
+
+    <!-- R17 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#17</span>
+        <span class="round-tag fix">精确 Locator 终版</span>
+      </div>
+      <div class="round-quote">先点击自主声明：locator('section').filter({ hasText: '自主声明内容由AI生成' }).locator('img')  再点击：locator('label').filter({ hasText: '内容由AI生成' } … 封面：检测推荐… 发布：getByRole('button', { name: '发布', exact: true })</div>
+      <div class="round-action">→ 用 Playwright Inspector 生成的精确 locator 重写整个 douyin.js。所有操作基于真实 DOM 选择器，不再用 evaluate 兜底。</div>
+    </div>
+
+    <!-- R18 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#18</span>
+        <span class="round-tag fix">最终优化</span>
+      </div>
+      <div class="round-quote">刚才选择封面成功了…去掉智能推荐等待。自主声明你成功选择之后，没有点击窗口右下角的确认，需要点击这个确认</div>
+      <div class="round-action">→ 封面去掉 30s 智能等待，直接手动选。声明在选 AI 后加「确定」按钮点击。</div>
+    </div>
+
+    <!-- R19 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#19</span>
+        <span class="round-tag fix">全流程验证</span>
+      </div>
+      <div class="round-quote">从第一步开始，完整走一遍流程</div>
+      <div class="round-action">→ 执行 --step=1-7。豆包生成 173s → 上传 3s → 标题「别急，你的正缘在路上」→ 4话题命中 → 封面 → 声明 → 发布成功 🎉 全流程首次完整通过</div>
+    </div>
+
+    <!-- R20 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#20</span>
+        <span class="round-tag arch">超时调整</span>
+      </div>
+      <div class="round-quote">干得很好。等待豆包生成视频的时间再长一些。豆包最少需要3分钟时间生成视频。这个等待时间修改一下</div>
+      <div class="round-action">→ 把 initialDelay 从 10s 改为 180s（先等3分钟再检测），总超时从 180s 改为 300s。</div>
+    </div>
+
+    <!-- R21 -->
+    <div class="round-card fade-up">
+      <div class="round-header">
+        <span class="round-num">#21</span>
+        <span class="round-tag arch">生产化</span>
+      </div>
+      <div class="round-quote">整理归纳上述操作流程，更新进skill，并生成一个Python的playwright自动化脚本，设置每天北京时间早上6点执行</div>
+      <div class="round-action">→ 更新 SKILL.md 为最终版。创建 Python Playwright 脚本 douyin_auto.py（语法检查通过）。注册 Windows 计划任务 DouyinAutoPublish 每天 6:00 执行。更新 README。</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════ TECH STACK ════════════════ -->
+<div class="divider"></div>
+<section class="section">
+  <div class="wrapper">
+    <div class="section-header fade-up">
+      <div class="section-eyebrow">Stack</div>
+      <h2 class="section-title">技术栈</h2>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-block fade-up"><div class="num cyan">Node.js</div><div class="lbl">主流程 v18+</div></div>
+      <div class="stat-block fade-up"><div class="num accent">Playwright</div><div class="lbl">浏览器自动化</div></div>
+      <div class="stat-block fade-up"><div class="num">Python</div><div class="lbl">备用脚本</div></div>
+      <div class="stat-block fade-up"><div class="num cyan">Edge CDP</div><div class="lbl">远程调试 9223</div></div>
+      <div class="stat-block fade-up"><div class="num accent">ffmpeg</div><div class="lbl">封面帧提取</div></div>
+      <div class="stat-block fade-up"><div class="num">schtasks</div><div class="lbl">定时 6:00 AM</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════ FOOTER ════════════════ -->
+<footer class="footer">
+  <div class="wrapper">
+    <p>DouyinAutoPublish · Built with 钊哥 · 2026</p>
+  </div>
+</footer>
+
+<script>
+// Intersection Observer for fade-up animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

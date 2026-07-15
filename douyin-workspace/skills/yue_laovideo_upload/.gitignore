@@ -1,0 +1,30 @@
+# 依赖
+node_modules/
+
+# Edge 独立 Profile（含登录态，别上传！）
+edge-profile/
+
+# 运行时自动生成的文件
+logs/
+state.json
+
+# 创意内容（标题、话题、Prompt — 你的视频创意，别公开！）
+scripts/content.js
+prompts/video_prompt.txt
+
+# 临时调试脚本（不上生产库）
+scripts/inspect.js
+scripts/check-locators.js
+
+# Windows 系统文件
+Thumbs.db
+Desktop.ini
+
+# IDE 配置
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 操作系统隐藏文件
+.DS_Store

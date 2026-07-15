@@ -1,0 +1,16 @@
+{
+  "name": "yue_laovideo_upload",
+  "version": "2.0.0",
+  "description": "豆包 AI 生成视频 → 抖音创作者平台全自动上传发布",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "^1.61.1"
+  }
+}
